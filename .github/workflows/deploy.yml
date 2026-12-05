@@ -23,7 +23,8 @@ jobs:
     env:
       https_proxy: http://172.30.89.1:17897
       http_proxy: http://172.30.89.1:17897
-      no_proxy: localhost,pasule.com,blog.pasule.com
+      no_proxy: localhost,127.0.0.1,pasule.com,blog.pasule.com
+      NODE_USE_ENV_PROXY: "1"
       NODE_OPTIONS: --max-old-space-size=1536
     defaults:
       run:
