@@ -1,0 +1,10 @@
+
+> firefly@6.13.6 dev F:\hexo butterfly\pasule-blog
+> astro dev "--" "--host" "127.0.0.1"
+
+[34m▶ Astro collects anonymous usage data.[39m
+  This information helps us improve Astro.
+  Run "astro telemetry disable" to opt-out.
+  [36m[4mhttps://astro.build/telemetry[24m[39m
+
+ ELIFECYCLE  Command failed with exit code 1.

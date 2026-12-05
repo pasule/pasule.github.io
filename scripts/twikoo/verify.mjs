@@ -18,7 +18,7 @@ async function request(event, payload = {}, target = endpoint) {
 		method: "POST",
 		headers: {
 			"Content-Type": "application/json",
-			Origin: "https://pasule.com",
+			Origin: "https://blog.pasule.com",
 		},
 		body: JSON.stringify({ event, ...payload }),
 		signal: AbortSignal.timeout(20000),
@@ -44,7 +44,7 @@ try {
 	const created = await request("COMMENT_SUBMIT", {
 		accessToken: visitorToken,
 		url: path,
-		href: `https://pasule.com${path}`,
+		href: `https://blog.pasule.com${path}`,
 		nick: "Twikoo deployment verification",
 		mail: "verification@example.invalid",
 		comment: "<p>Temporary persistence test; automatically removed.</p>",

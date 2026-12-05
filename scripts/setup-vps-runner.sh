@@ -4,7 +4,7 @@ set -euo pipefail
 [[ $(id -u) == 0 && $(uname -m) == x86_64 ]] || { echo 'Requires root and x86_64.' >&2; exit 1; }
 export https_proxy=http://172.30.89.1:17897
 export http_proxy=$https_proxy
-export no_proxy=localhost,pasule.com
+export no_proxy=localhost,pasule.com,blog.pasule.com
 runner_user=pasule-runner
 runner_dir=/opt/pasule-runner
 tools_dir=/opt/pasule-tools
@@ -64,7 +64,7 @@ if ! runuser -u "$runner_user" -- "$runner_dir/bin/Runner.Listener" --version; t
 fi
 if [[ ! -e "$runner_dir/.env" ]]; then
 	printf '%s\n' 'https_proxy=http://172.30.89.1:17897' 'http_proxy=http://172.30.89.1:17897' \
-		'no_proxy=localhost,pasule.com' 'NODE_OPTIONS=--max-old-space-size=1536' > "$runner_dir/.env"
+		'no_proxy=localhost,pasule.com,blog.pasule.com' 'NODE_OPTIONS=--max-old-space-size=1536' > "$runner_dir/.env"
 	chown "$runner_user:$runner_user" "$runner_dir/.env"
 	chmod 600 "$runner_dir/.env"
 fi

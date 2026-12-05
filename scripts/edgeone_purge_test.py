@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 import urllib.error
@@ -17,6 +18,7 @@ spec.loader.exec_module(purge)
 
 CONFIG = purge.Config("example-id", "example-key", "zone-test123")
 JOB_ID = "job-test123"
+JOB_ID_2 = "job-test456"
 
 
 def tasks(*statuses, total=None, job_id=JOB_ID):
@@ -49,17 +51,77 @@ class FakeClock:
 
 
 class PurgeTests(unittest.TestCase):
-    def run_refresh(self, client, max_wait=20):
+    def run_refresh(self, client, max_wait=20, **kwargs):
         clock = FakeClock()
         return purge.purge_and_wait(client, max_wait=max_wait, clock=clock.time,
-                                    sleep=clock.sleep, log=lambda _: None)
+                                    sleep=clock.sleep, log=lambda _: None, **kwargs)
 
-    def test_only_refreshes_blog_host_and_queries_its_job(self):
+    def test_default_targeted_refresh_preserves_astro_cache(self):
+        client = FakeClient(
+            {"JobId": JOB_ID}, tasks("success", job_id=JOB_ID),
+            {"JobId": JOB_ID_2}, tasks("success", job_id=JOB_ID_2),
+        )
+        self.assertEqual(self.run_refresh(client), [JOB_ID, JOB_ID_2])
+        url_action, url_payload, _ = client.calls[0]
+        self.assertEqual(url_action, "CreatePurgeTask")
+        self.assertEqual(url_payload["Type"], "purge_url")
+        self.assertNotIn("Method", url_payload)
+        self.assertIn("https://blog.pasule.com/", url_payload["Targets"])
+        self.assertIn("https://blog.pasule.com/deployment.json", url_payload["Targets"])
+        self.assertIn("https://blog.pasule.com/friends/", url_payload["Targets"])
+
+        prefix_action, prefix_payload, _ = client.calls[2]
+        self.assertEqual(prefix_action, "CreatePurgeTask")
+        self.assertEqual(prefix_payload, {
+            "ZoneId": CONFIG.zone_id,
+            "Type": "purge_prefix",
+            "Method": "invalidate",
+            "Targets": [
+                "https://blog.pasule.com/posts/",
+                "https://blog.pasule.com/pagefind/",
+                "https://blog.pasule.com/og/",
+            ],
+        })
+        all_targets = url_payload["Targets"] + prefix_payload["Targets"]
+        for preserved in ("/_astro/", "/pio/", "/assets/"):
+            self.assertFalse(any(preserved in t for t in all_targets), preserved)
+
+    def test_dist_discovery_skips_preserved_dirs_and_finds_pagination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for rel in (
+                "index.html", "404.html", "deployment.json", "rss.xml",
+                "robots.txt", "avatar.jpg", "_headers",
+                "2/index.html", "3/index.html", "friends/index.html",
+                "api/allPostMeta.json",
+                "posts/hello/index.html", "pagefind/pagefind.js", "og/home.png",
+                "_astro/chunk.js", "pio/model.png", "assets/img.png", "favicon/a.ico",
+            ):
+                p = root / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text("ok", encoding="utf-8")
+            urls, prefixes = purge.collect_targets(root)
+            self.assertIn("https://blog.pasule.com/", urls)
+            self.assertIn("https://blog.pasule.com/index.html", urls)
+            self.assertIn("https://blog.pasule.com/deployment.json", urls)
+            self.assertIn("https://blog.pasule.com/2/", urls)
+            self.assertIn("https://blog.pasule.com/3/", urls)
+            self.assertIn("https://blog.pasule.com/friends/", urls)
+            self.assertIn("https://blog.pasule.com/api/allPostMeta.json", urls)
+            self.assertNotIn("https://blog.pasule.com/avatar.jpg", urls)
+            self.assertNotIn("https://blog.pasule.com/_headers", urls)
+            self.assertEqual(prefixes, [
+                "https://blog.pasule.com/og/",
+                "https://blog.pasule.com/pagefind/",
+                "https://blog.pasule.com/posts/",
+            ])
+
+    def test_full_host_fallback_refreshes_blog_host_and_queries_its_job(self):
         client = FakeClient({"JobId": JOB_ID}, tasks("success"))
-        self.assertEqual(self.run_refresh(client), JOB_ID)
+        self.assertEqual(self.run_refresh(client, full_host=True), JOB_ID)
         self.assertEqual(client.calls[0][:2], ("CreatePurgeTask", {
             "ZoneId": CONFIG.zone_id, "Type": "purge_host",
-            "Method": "invalidate", "Targets": ["pasule.com"],
+            "Method": "invalidate", "Targets": ["blog.pasule.com"],
         }))
         self.assertEqual(client.calls[1][1], {
             "ZoneId": CONFIG.zone_id,
@@ -69,41 +131,41 @@ class PurgeTests(unittest.TestCase):
     def test_waits_for_visibility_and_all_tasks_to_succeed(self):
         client = FakeClient({"JobId": JOB_ID}, tasks(), tasks("processing"),
                             tasks("success", total=2), tasks("success", "success"))
-        self.assertEqual(self.run_refresh(client), JOB_ID)
+        self.assertEqual(self.run_refresh(client, full_host=True), JOB_ID)
         self.assertEqual(len(client.calls), 5)
 
     def test_empty_tasks_are_not_success(self):
         client = FakeClient({"JobId": JOB_ID}, tasks(), tasks())
         with self.assertRaisesRegex(purge.PurgeError, "did not finish"):
-            self.run_refresh(client, max_wait=10)
+            self.run_refresh(client, max_wait=10, full_host=True)
 
     def test_processing_has_bounded_deadline(self):
         client = FakeClient({"JobId": JOB_ID}, tasks("processing"), tasks("processing"))
         with self.assertRaisesRegex(purge.PurgeError, "within 10s"):
-            self.run_refresh(client, max_wait=10)
+            self.run_refresh(client, max_wait=10, full_host=True)
 
     def test_terminal_failure_is_not_success(self):
         for status in ("failed", "timeout", "canceled", "invalid"):
             with self.subTest(status=status):
                 client = FakeClient({"JobId": JOB_ID}, tasks(status))
                 with self.assertRaisesRegex(purge.PurgeError, "failed"):
-                    self.run_refresh(client)
+                    self.run_refresh(client, full_host=True)
 
     def test_rejected_targets_stop_before_polling(self):
-        client = FakeClient({"JobId": JOB_ID, "FailedList": ["pasule.com"]})
+        client = FakeClient({"JobId": JOB_ID, "FailedList": ["blog.pasule.com"]})
         with self.assertRaisesRegex(purge.PurgeError, "rejected"):
-            self.run_refresh(client)
+            self.run_refresh(client, full_host=True)
         self.assertEqual(len(client.calls), 1)
 
     def test_missing_job_id_is_not_success(self):
         for result in ({}, {"JobId": ""}, {"JobId": 123}):
             with self.subTest(result=result):
                 with self.assertRaisesRegex(purge.PurgeError, "task ID"):
-                    self.run_refresh(FakeClient(result))
+                    self.run_refresh(FakeClient(result), full_host=True)
 
     def test_unrelated_job_is_not_success(self):
         with self.assertRaisesRegex(purge.PurgeError, "different"):
-            self.run_refresh(FakeClient({"JobId": JOB_ID}, tasks("success", job_id="other-job")))
+            self.run_refresh(FakeClient({"JobId": JOB_ID}, tasks("success", job_id="other-job")), full_host=True)
 
 
 class ConfigurationTests(unittest.TestCase):

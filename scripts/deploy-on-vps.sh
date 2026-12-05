@@ -46,10 +46,10 @@ rollback() {
 trap rollback EXIT
 expected="{\"commit\":\"$source_commit\"}"
 for attempt in 1 2 3 4 5; do
-	actual=$(curl --fail --silent --show-error --noproxy '*' --resolve pasule.com:443:127.0.0.1 \
+	actual=$(curl --fail --silent --show-error --noproxy '*' --resolve blog.pasule.com:443:127.0.0.1 \
 		--connect-timeout 5 --max-time 15 \
 		--header 'Cache-Control: no-cache' \
-		"https://pasule.com/deployment.json?commit=$source_commit&attempt=$attempt") || actual=''
+		"https://blog.pasule.com/deployment.json?commit=$source_commit&attempt=$attempt") || actual=''
 	if [[ "$actual" == "$expected" ]]; then
 		verified=true
 		printf 'Published commit=%s\nrelease=%s\nprevious_release=%s\n' "$source_commit" "$release" "$previous_release"

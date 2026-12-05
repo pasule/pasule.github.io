@@ -3,8 +3,8 @@ import type { SakuraConfig } from "../types/effectsConfig";
 // 特效配置 - 集中管理所有动画特效
 
 export const sakuraConfig: SakuraConfig = {
-	// 是否启用樱花特效
-	enable: true,
+	// 是否启用樱花特效（可在前台显示设置中手动开启）
+	enable: false,
 
 	// 是否允许用户在设置中切换
 	switchable: true,

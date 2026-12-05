@@ -5,7 +5,7 @@ set -euo pipefail
 cd /opt/pasule-runner
 export https_proxy=http://172.30.89.1:17897
 export http_proxy=$https_proxy
-export no_proxy=localhost,pasule.com
+export no_proxy=localhost,pasule.com,blog.pasule.com
 if [[ ! -f .runner ]]; then
 	read -r -s -p 'GitHub runner registration token (input hidden): ' runner_token
 	printf '\n'

@@ -39,10 +39,10 @@ await call("SET_CONFIG", {
 	accessToken,
 	config: {
 		SITE_NAME: "Pasule Blog",
-		SITE_URL: "https://pasule.com",
+		SITE_URL: "https://blog.pasule.com",
 		BLOGGER_NICK: "Pasule",
 		CORS_ALLOW_ORIGIN:
-			"https://pasule.com,https://www.pasule.com,https://pasule-blog.pages.dev",
+			"https://blog.pasule.com,https://pasule.com,https://www.pasule.com,https://pasule-blog.pages.dev",
 		COMMENT_PLACEHOLDER: "欢迎留言交流～ 支持 Markdown，邮箱不会公开显示。",
 		REQUIRED_FIELDS: "nick,mail",
 		SHOW_REGION: "false",

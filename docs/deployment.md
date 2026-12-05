@@ -1,4 +1,4 @@
-# pasule.com 生产部署指南
+# blog.pasule.com 生产部署指南
 
 ## 日常发布
 
@@ -19,7 +19,7 @@
 | 构建 | GitHub 调度带 `pasule-vps` 标签的自托管 Linux x64 runner。VPS 检查 EdgeOne 配置并运行刷新逻辑测试，再安装依赖、执行 `pnpm check` 和 `pnpm run build`，将完整提交 SHA 写入 `dist/deployment.json`。 |
 | 发布源站 | 发布脚本校验提交与产物，获取部署锁，将 `dist/` 复制到 `/www/wwwroot/pasule.com/releases/` 下的新目录，把 `_astro/` 资源同步到共享目录，然后原子切换 `current` 软链接。旧版本保留。 |
 | 验证源站 | runner 用 HTTPS 直连本机 Nginx，读取 `deployment.json`。若返回值始终与本次提交不符，脚本将 `current` 切回上一版本。 |
-| 验证公网 | 源站通过后，工作流调用 EdgeOne 对 `pasule.com` 执行主机名刷新（`purge_host` / `invalidate`），最多等待 5 分钟。随后按访客使用的 URL 检查提交标记，并将首页、友链页与本次构建逐字节比对。 |
+| 验证公网 | 源站通过后，工作流调用 EdgeOne 对 `blog.pasule.com` 执行精准页面刷新（`purge_url` + `purge_prefix`，保留 `/_astro/` 不可变静态缓存），最多等待 5 分钟。随后按访客使用的 URL 检查提交标记，并将首页、友链页与本次构建逐字节比对。 |
 
 步骤和检查项可在这里核对。[部署工作流](../.github/workflows/deploy.yml) · [源站发布脚本](../scripts/deploy-on-vps.sh) · [EdgeOne 刷新脚本](../scripts/edgeone-purge.py)
 
@@ -48,7 +48,7 @@ runner 不可用且需要立即更新源站时，在仓库根目录使用下列�
 
 目标主机默认取自脚本，可用 `PASULE_VPS_HOST` 覆盖。其余可覆盖项为 `PASULE_SSH_KEY`（默认 `~/.ssh/id_ed25519`）、`PASULE_VPS_USER`（默认 `root`）、`PASULE_VPS_PORT`（默认 `22`）。[参数与默认值](../scripts/deploy-local.ps1) · [上传与切换逻辑](../scripts/deploy-origin.ps1)
 
-**直传后需自行验收。** 本机脚本会输出 `release` 和 `previous_release`。它跳过了 Actions 写入提交标记、源站 HTTP 验证和 EdgeOne 刷新的步骤。先直连源站确认本次改动，再在 EdgeOne 刷新 `pasule.com`，用公网 URL 检查同一页面。
+**直传后需自行验收。** 本机脚本会输出 `release` 和 `previous_release`。它跳过了 Actions 写入提交标记、源站 HTTP 验证和 EdgeOne 刷新的步骤。先直连源站确认本次改动，再在 EdgeOne 刷新 `blog.pasule.com`，用公网 URL 检查同一页面。
 
 `push.ps1 -LocalDeploy` 会在推送后额外直传一次，同一次推送仍可触发 Actions。`-SkipBuild` 只影响这次直传，`-SkipDeploy` 也只跳过本机直传。需要单独补发源站时，直接用 `pnpm run deploy` 即可。
 
@@ -65,8 +65,8 @@ runner 不可用且需要立即更新源站时，在仓库根目录使用下列�
 
 ```bash
 readlink -f /www/wwwroot/pasule.com/current
-curl -fsS --noproxy '*' --resolve pasule.com:443:127.0.0.1 https://pasule.com/deployment.json
-curl -fsS --noproxy '*' https://pasule.com/deployment.json
+curl -fsS --noproxy '*' --resolve blog.pasule.com:443:127.0.0.1 https://blog.pasule.com/deployment.json
+curl -fsS --noproxy '*' https://blog.pasule.com/deployment.json
 ```
 
 离线验证刷新逻辑可在仓库根目录运行 `python3 -m unittest discover -s scripts -p 'edgeone_purge_test.py'`。想了解本站从 GitHub Pages 迁到 VPS、再接入 EdgeOne 的原因，可读[《博客部署折腾记》](../src/content/posts/博客部署折腾记.md)。
