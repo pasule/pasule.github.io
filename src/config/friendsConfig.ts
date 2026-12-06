@@ -117,6 +117,15 @@ export const friendsConfig: FriendLink[] = [
   weight: 21,
   enabled:true,
  },
+ {
+  title:"晴雨笔记",
+  imgurl: "https://memo.moieo.net/favicon/favicon-light-192.png",
+  desc: "素白清韵，简静安然",
+  siteurl: "https://memo.moieo.net",
+  tags: ["Blog"],
+  weight: 22,
+  enabled:true,
+ },
 
   // {
   //   title: "Fomalhaut🥝",
