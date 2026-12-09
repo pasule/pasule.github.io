@@ -126,7 +126,7 @@ export const friendsConfig: FriendLink[] = [
   weight: 22,
   enabled:true,
  },
-  {
+{
   title:"晴宙",
   imgurl: "https://pilvocmbhhgywprdywkx.supabase.co/storage/v1/object/public/images/avatar/avatar.jpg",
   desc: "保持热爱，持续分享",
@@ -134,7 +134,16 @@ export const friendsConfig: FriendLink[] = [
   tags: ["Blog"],
   weight: 23,
   enabled:true,
- },
+},
+{
+  title:"三段荒の窝",
+  imgurl: "https://favicon.im/sanduanhuang.dpdns.org?larger=true",
+  desc: "寿命和狐狸差不多，但每天都有新点子",
+  siteurl: "https://sanduanhuang.dpdns.org/",
+  tags: ["Blog"],
+  weight: 24,
+  enabled:true,
+ }
 
   // {
   //   title: "Fomalhaut🥝",
