@@ -126,6 +126,15 @@ export const friendsConfig: FriendLink[] = [
   weight: 22,
   enabled:true,
  },
+  {
+  title:"晴宙",
+  imgurl: "https://pilvocmbhhgywprdywkx.supabase.co/storage/v1/object/public/images/avatar/avatar.jpg",
+  desc: "保持热爱，持续分享",
+  siteurl: "https://qingzhou.dpdns.org/",
+  tags: ["Blog"],
+  weight: 23,
+  enabled:true,
+ },
 
   // {
   //   title: "Fomalhaut🥝",
