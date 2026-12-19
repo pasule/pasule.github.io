@@ -126,6 +126,15 @@ export const friendsConfig: FriendLink[] = [
   weight: 22,
   enabled:true,
  },
+ {
+  title:"试卷知识库",
+  imgurl: "https://www.hehewo.com/assets/favicon.svg",
+  desc: "高考真题逐题解析，答案默认折叠、卷首有答案速览",
+  siteurl: "https://www.hehewo.com/",
+  tags: ["Blog"],
+  weight: 23,
+  enabled:true,
+ },
 
   // {
   //   title: "Fomalhaut🥝",
