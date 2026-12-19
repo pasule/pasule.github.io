@@ -132,9 +132,36 @@ export const friendsConfig: FriendLink[] = [
   desc: "高考真题逐题解析，答案默认折叠、卷首有答案速览",
   siteurl: "https://www.hehewo.com/",
   tags: ["Blog"],
-  weight: 23,
+  weight: 26,
   enabled:true,
  },
+{
+  title:"晴宙",
+  imgurl: "https://pilvocmbhhgywprdywkx.supabase.co/storage/v1/object/public/images/avatar/avatar.jpg",
+  desc: "保持热爱，持续分享",
+  siteurl: "https://qingzhou.dpdns.org/",
+  tags: ["Blog"],
+  weight: 23,
+  enabled:true,
+},
+{
+  title:"三段荒の窝",
+  imgurl: "https://favicon.im/sanduanhuang.dpdns.org?larger=true",
+  desc: "寿命和狐狸差不多，但每天都有新点子",
+  siteurl: "https://sanduanhuang.dpdns.org/",
+  tags: ["Blog"],
+  weight: 24,
+  enabled:true,
+ },
+ {
+  title:"我是小郑",
+  imgurl: "https://zmiss.xyz/assets/images/xiaozheng.png",
+  desc: "记录和分享学习日常",
+  siteurl: "https://zmiss.xyz",
+  tags: ["Blog"],
+  weight: 25,
+  enabled:true,
+ }
 
   // {
   //   title: "Fomalhaut🥝",
