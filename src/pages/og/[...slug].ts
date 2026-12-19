@@ -1,6 +1,8 @@
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import type { APIContext, GetStaticPaths } from "astro";
 import satori from "satori";
 import { removeFileExtension } from "@/utils/url-utils";
@@ -38,15 +40,77 @@ export const getStaticPaths: GetStaticPaths = async () => {
 	});
 };
 
-let fontCache: { regular: Buffer | null; bold: Buffer | null } | null = null;
+type FontPair = { regular: Buffer | null; bold: Buffer | null };
 
-async function fetchNotoSansSCFonts() {
-	if (fontCache) return fontCache;
+let fontPromise: Promise<FontPair> | null = null;
+
+function getFontCacheDir(): string {
+	return path.join(os.homedir() || os.tmpdir(), ".cache", "pasule-og-fonts");
+}
+
+function readCachedFont(filePath: string): Buffer | null {
 	try {
-		const cssResp = await fetch(
+		const stat = fs.statSync(filePath);
+		if (stat.isFile() && stat.size > 100_000) {
+			return fs.readFileSync(filePath);
+		}
+	} catch {
+		// Cache miss
+	}
+	return null;
+}
+
+function writeCachedFont(filePath: string, data: Buffer): void {
+	try {
+		fs.mkdirSync(path.dirname(filePath), { recursive: true });
+		const tmpPath = `${filePath}.${process.pid}.tmp`;
+		fs.writeFileSync(tmpPath, data);
+		fs.renameSync(tmpPath, filePath);
+	} catch {
+		// Best-effort cache write
+	}
+}
+
+async function fetchWithRetry(
+	url: string,
+	attempts = 3,
+	timeoutMs = 30_000,
+): Promise<Response> {
+	let lastError: unknown;
+	for (let attempt = 1; attempt <= attempts; attempt++) {
+		try {
+			const response = await fetch(url, {
+				signal: AbortSignal.timeout(timeoutMs),
+			});
+			if (response.ok) return response;
+			lastError = new Error(`HTTP ${response.status} for ${url}`);
+		} catch (error) {
+			lastError = error;
+		}
+		if (attempt < attempts) {
+			await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+		}
+	}
+	throw lastError;
+}
+
+async function loadNotoSansSCFonts(): Promise<FontPair> {
+	const cacheDir = getFontCacheDir();
+	const regularCachePath = path.join(cacheDir, "noto-sans-sc-400.ttf");
+	const boldCachePath = path.join(cacheDir, "noto-sans-sc-700.ttf");
+
+	const cachedRegular = readCachedFont(regularCachePath);
+	const cachedBold = readCachedFont(boldCachePath);
+	if (cachedRegular && cachedBold) {
+		return { regular: cachedRegular, bold: cachedBold };
+	}
+
+	try {
+		const cssResp = await fetchWithRetry(
 			"https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap",
+			3,
+			15_000,
 		);
-		if (!cssResp.ok) throw new Error("Failed to fetch Google Fonts CSS");
 		const cssText = await cssResp.text();
 
 		const getUrlForWeight = (weight: number) => {
@@ -67,31 +131,43 @@ async function fetchNotoSansSCFonts() {
 			console.warn(
 				"Could not find font urls in Google Fonts CSS; falling back to no fonts.",
 			);
-			fontCache = { regular: null, bold: null };
-			return { regular: null, bold: null };
+			return { regular: cachedRegular, bold: cachedBold };
 		}
 
-		const [rResp, bResp] = await Promise.all([
-			fetch(regularUrl),
-			fetch(boldUrl),
-		]);
-		if (!rResp.ok || !bResp.ok) {
-			console.warn(
-				"Failed to download font files from Google; falling back to no fonts.",
-			);
-			fontCache = { regular: null, bold: null };
-			return { regular: null, bold: null };
+		// Download sequentially to avoid concurrent large TLS bursts through proxy.
+		let rBuf = cachedRegular;
+		if (!rBuf) {
+			const rResp = await fetchWithRetry(regularUrl, 3, 45_000);
+			rBuf = Buffer.from(await rResp.arrayBuffer());
+			writeCachedFont(regularCachePath, rBuf);
+		}
+		let bBuf = cachedBold;
+		if (!bBuf) {
+			const bResp = await fetchWithRetry(boldUrl, 3, 45_000);
+			bBuf = Buffer.from(await bResp.arrayBuffer());
+			writeCachedFont(boldCachePath, bBuf);
 		}
 
-		const rBuf = Buffer.from(await rResp.arrayBuffer());
-		const bBuf = Buffer.from(await bResp.arrayBuffer());
-		fontCache = { regular: rBuf, bold: bBuf };
-		return fontCache;
+		return { regular: rBuf, bold: bBuf };
 	} catch (err) {
 		console.warn("Error fetching fonts:", err);
-		fontCache = { regular: null, bold: null };
-		return { regular: null, bold: null };
+		return { regular: cachedRegular, bold: cachedBold };
 	}
+}
+
+async function fetchNotoSansSCFonts(): Promise<FontPair> {
+	if (!fontPromise) {
+		fontPromise = loadNotoSansSCFonts().catch((err) => {
+			fontPromise = null;
+			throw err;
+		});
+	}
+	const result = await fontPromise;
+	// Do not permanently poison the cache if a transient fetch failed.
+	if (!result.regular && !result.bold) {
+		fontPromise = null;
+	}
+	return result;
 }
 
 export async function GET({
