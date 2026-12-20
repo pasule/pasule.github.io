@@ -1,5 +1,9 @@
 import type { MusicPlayerConfig } from "../types/musicConfig";
 
+const R2_AUDIO_BASE = "https://music.pasule.com/audio/";
+const audioUrl = (filename: string) =>
+	`${R2_AUDIO_BASE}${encodeURIComponent(filename)}`;
+
 // 音乐播放器配置
 export const musicPlayerConfig: MusicPlayerConfig = {
 	// 禁用音乐播放器方法：
@@ -10,8 +14,8 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	// 是否在导航栏显示音乐播放器入口
 	showInNavbar: true,
 
-	// 使用方式："meting" 使用 Meting API，"local" 使用本地音乐列表
-	mode: "meting",
+	// 使用方式："meting" 使用 Meting API，"local" 使用自定义歌单（支持完整 https:// URL）
+	mode: "local",
 
 	// 默认音量 (0-1)
 	volume: 0.7,
@@ -22,11 +26,10 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	// 是否显启用歌词
 	showLyrics: true,
 
-	// Meting API 配置
+	// Meting API 配置（备用：当 mode 切回 'meting' 时使用）
 	meting: {
-		// Meting API 地址
-		// 默认使用官方 API，也可以使用自定义 API
-		api: "https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r",
+		// Meting API 地址（i-meto 网易云音频解析大面积 404，优先使用 injahow）
+		api: "https://api.injahow.cn/meting/?server=:server&type=:type&id=:id",
 		// 音乐平台：netease=网易云音乐, tencent=QQ音乐, kugou=酷狗音乐, xiami=虾米音乐, baidu=百度音乐
 		server: "netease",
 		// 类型：song=单曲, playlist=歌单, album=专辑, search=搜索, artist=艺术家
@@ -37,23 +40,89 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 		auth: "",
 		// 备用 API 配置（当主 API 失败时使用）
 		fallbackApis: [
-			"https://api.injahow.cn/meting/?server=:server&type=:type&id=:id",
-			"https://api.moeyao.cn/meting/?server=:server&type=:type&id=:id",
+			"https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r",
 		],
 	},
 
-	// 本地音乐配置（当 mode 为 'local' 时使用）
-	// 1. 支持传入歌词文件的路径
-	// lrc: "/assets/music/lrc/使一颗心免于哀伤-哼唱.lrc",
-	// 2. 或者直接填入歌词字符串内容
-	// lrc: "[00:00.00]歌词内容...",
+	// 自定义歌单配置（Cloudflare R2 + EdgeOne 国内加速 music.pasule.com）
 	local: {
 		playlist: [
 			{
-				name: "使一颗心免于哀伤",
-				artist: "知更鸟 / HOYO-MiX / Chevy",
-				url: "/assets/music/使一颗心免于哀伤-哼唱.mp3",
-				cover: "/assets/music/cover/109951169585655912.webp",
+				name: "鹊引桥",
+				artist: "hanser",
+				url: audioUrl("hanser - 鹊引桥.mp3"),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "ロックな君とはお別れだ (与摇滚的你告别)",
+				artist: "ツユ (TUYU)",
+				url: audioUrl(
+					"ツユ (TUYU) - ロックな君とはお別れだ (与摇滚的你告别).mp3",
+				),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "あの夏に咲け (在那个夏天绽放)",
+				artist: "ヨルシカ (Yorushika)",
+				url: audioUrl(
+					"ヨルシカ (Yorushika) - あの夏に咲け (在那个夏天绽放).mp3",
+				),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "負け犬にアンコールはいらない (败犬不需要安可)",
+				artist: "ヨルシカ (Yorushika)",
+				url: audioUrl(
+					"ヨルシカ (Yorushika) - 負け犬にアンコールはいらない (败犬不需要安可).mp3",
+				),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "谎",
+				artist: "双笙 (陈元汐) / 瞿子千 / 万物和声",
+				url: audioUrl("双笙 (陈元汐) _ 瞿子千 _ 万物和声 - 谎.mp3"),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "回レ!雪月花 (旋转吧!雪月花) (小紫 ver_)",
+				artist: "小仓唯 (おぐら ゆい)",
+				url: audioUrl(
+					"小仓唯 (おぐら ゆい) - 回レ!雪月花 (旋转吧!雪月花) (小紫 ver_).mp3",
+				),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "天才",
+				artist: "杨紫怡",
+				url: audioUrl("杨紫怡 - 天才.mp3"),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "蒼の音階",
+				artist: "涼海ネモ",
+				url: audioUrl("涼海ネモ - 蒼の音階.mp3"),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "花满楼",
+				artist: "许嵩",
+				url: audioUrl("许嵩 - 花满楼.mp3"),
+				cover: "/avatar.jpg",
+				lrc: "",
+			},
+			{
+				name: "大英雄",
+				artist: "邵夷贝",
+				url: audioUrl("邵夷贝 - 大英雄.mp3"),
+				cover: "/avatar.jpg",
 				lrc: "",
 			},
 		],

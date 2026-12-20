@@ -96,12 +96,13 @@ const managerConfigStr = JSON.stringify({
 
     // ── Audio element (persistent, attached to body) ────────
     var audio = document.createElement('audio');
-    audio.crossOrigin = 'anonymous';
     audio.style.display = 'none';
     document.body.appendChild(audio);
 
     // ── State ────────────────────────────────────────────────
     var loadVersion = 0; // incremented on each loadTrack to discard stale play() results
+    var consecutiveErrors = 0;
+    var wantsPlay = false;
     var state = {
         playlist: [],
         currentIndex: 0,
@@ -214,6 +215,7 @@ const managerConfigStr = JSON.stringify({
         emit('fm:track', { index: index, track: track, autoPlay: !!autoPlay });
 
         if (autoPlay) {
+            wantsPlay = true;
             audio.play().then(function () {
                 if (ver !== loadVersion) return; // stale, discard
                 state.isPlaying = true;
@@ -224,6 +226,7 @@ const managerConfigStr = JSON.stringify({
                 console.warn('Autoplay blocked:', e);
             });
         } else {
+            wantsPlay = false;
             state.isPlaying = false;
             emit('fm:play-state', { isPlaying: false });
         }
@@ -232,11 +235,15 @@ const managerConfigStr = JSON.stringify({
     // ── Playback controls ────────────────────────────────────
     function togglePlay() {
         if (audio.paused) {
+            wantsPlay = true;
             audio.play().then(function () {
                 state.isPlaying = true;
                 emit('fm:play-state', { isPlaying: true });
+            }).catch(function (e) {
+                if (e.name !== 'AbortError') console.warn('Playback failed:', e);
             });
         } else {
+            wantsPlay = false;
             audio.pause();
             state.isPlaying = false;
             emit('fm:play-state', { isPlaying: false });
@@ -340,6 +347,11 @@ const managerConfigStr = JSON.stringify({
         }
     });
 
+    audio.addEventListener('playing', function () {
+        consecutiveErrors = 0;
+        state.error = null;
+    });
+
     audio.addEventListener('ended', function () {
         playNext(true);
     });
@@ -347,6 +359,19 @@ const managerConfigStr = JSON.stringify({
     audio.addEventListener('error', function () {
         state.error = 'Audio playback error';
         emit('fm:error', { message: state.error });
+        // 仅在用户主动播放状态且存在其它曲目时自动跳过失效音频，防止死循环
+        if (wantsPlay && state.playlist.length > 1) {
+            consecutiveErrors++;
+            if (consecutiveErrors < state.playlist.length) {
+                setTimeout(function () {
+                    if (wantsPlay) playNext(false);
+                }, 400);
+            } else {
+                wantsPlay = false;
+                state.isPlaying = false;
+                emit('fm:play-state', { isPlaying: false });
+            }
+        }
     });
 
     // ── Init (idempotent) ────────────────────────────────────
