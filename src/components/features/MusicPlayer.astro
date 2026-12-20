@@ -338,9 +338,15 @@ const widgetId =
         ui.artist.title = track.artist;
 
         if (track.pic) {
-            ui.cover.classList.add('opacity-0');
-            ui.cover.src = track.pic;
+            var sameSrc = ui.cover.getAttribute('src') === track.pic;
+            if (!sameSrc) {
+                ui.cover.classList.add('opacity-0');
+                ui.cover.src = track.pic;
+            }
             ui.cover.alt = track.name + ' - ' + track.artist;
+            if (ui.cover.complete && ui.cover.naturalWidth > 0) {
+                ui.cover.classList.remove('opacity-0');
+            }
         } else {
             ui.cover.src = '';
             ui.cover.classList.add('opacity-0');
