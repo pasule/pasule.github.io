@@ -58,6 +58,9 @@ jobs:
         run: pnpm check
 
       - name: Build site on VPS
+        env:
+          ASTRO_CACHE_DIR: /home/pasule-runner/.cache/pasule-astro
+          NODE_OPTIONS: --max-old-space-size=1536 --import file://${{ github.workspace }}/scripts/fetch-retry-preload.mjs
         run: pnpm run build
 
       - name: Stamp build with source commit
