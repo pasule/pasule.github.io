@@ -171,6 +171,15 @@ export const friendsConfig: FriendLink[] = [
   weight: 26,
   enabled:true,
  },
+  {
+  title:"有悟青年",
+  imgurl: "https://www.insightyouth.cn/assets/logo/logo-apple-touch-180.png",
+  desc: "专注财经内容创作与AI技术实践。",
+  siteurl: "https://www.insightyouth.cn/articles/",
+  tags: ["Blog"],
+  weight: 27,
+  enabled:true,
+ },
 
   // {
   //   title: "Fomalhaut🥝",
