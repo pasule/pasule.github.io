@@ -161,7 +161,16 @@ export const friendsConfig: FriendLink[] = [
   tags: ["Blog"],
   weight: 25,
   enabled:true,
- }
+ },
+ {
+  title:"秋橙暮靄",
+  imgurl: "https://cdn.jsdmirror.com/gh/xixi-cmd/file@main/avatar.jpg",
+  desc: "山高路远，道阻且长",
+  siteurl: "https://weikecc.top/",
+  tags: ["Blog"],
+  weight: 26,
+  enabled:true,
+ },
 
   // {
   //   title: "Fomalhaut🥝",
